@@ -1,0 +1,30 @@
+[package]
+name = "yamanote"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+
+[dependencies]
+mido = { path = "engine" }
+zakuro-common = { path = "engine/vendor/zakuro-common" }
+zakuro-fs = { path = "engine/vendor/zakuro-fs" }
+zakuro-core = { path = "engine/vendor/zakuro-core" }
+zakuro-gpu = { path = "engine/vendor/zakuro-gpu" }
+zakuro-aot = { path = "engine/vendor/zakuro-aot" }
+recomp-abi = { path = "engine/vendor/recomp-abi" }
+env_logger = "0.11"
+log = "0.4"
+sdl3 = "0.23"
+sha2 = "0.10"
+ab_glyph = "0.2"
+
+[features]
+bundled-sdl = ["sdl3/build-from-source-static", "mido/bundled-sdl"]
+
+[profile.release]
+opt-level = 3
+debug = "line-tables-only"
+
+[workspace]
+exclude = ["engine"]

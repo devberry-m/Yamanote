@@ -1,0 +1,3 @@
+# The engine Yamanote builds on, fetched by scripts/fetch_engine.sh into engine/ (not part of this source).
+# Mido, MIT, by K1ngst0m and contributors, shared by Dagda and Masakado. It contains Zakuro (MIT, by fearkov).
+https://github.com/K1ngst0m/Mido.git f2e1a16f002912009dcc5dd0e7642e8fe685aacc

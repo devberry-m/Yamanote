@@ -1,0 +1,378 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Yamanote",
+  "repo": "devberry-m/Yamanote",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your decrypted North American Shin Megami Tensei: Devil Survivor Overclocked cartridge (.3ds)",
+      "help": "A decrypted North American revision 0 dump (CTR-P-AMTE) as .3ds, .cci, or .cxi. Encrypted dumps must be decrypted first.",
+      "formats": [
+        { "type": "file", "extensions": ["3ds", "cci", "cxi"] }
+      ]
+    }
+  ],
+  "prepare": {
+    "program": ["yamanote.exe", "yamanote"],
+    "args": ["--prepare", "--game={input:game}"],
+    "label": "Verifying your Devil Survivor Overclocked cartridge",
+    "done": ["{data}/prepared.txt"]
+  },
+  "start": {
+    "program": ["yamanote.exe", "yamanote"],
+    "args": ["--play", "--game={input:game}"],
+    "opens": "game"
+  },
+  "exit_codes": {
+    "20": "Your decrypted copy of Devil Survivor Overclocked was not found. Run Easy Setup again."
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/settings.txt" }],
+      "new": {
+        "rescue": "On",
+        "cursed-dance": "On",
+        "belberith": "On",
+        "fusion-stats": "On",
+        "difficulty": "Default",
+        "fights": "Default",
+        "experience": "1x",
+        "macca": "1x",
+        "weak-demons": "Off",
+        "fusion-limit": "Off",
+        "compendium": "Default",
+        "victory-cry": "Off",
+        "new-game-plus": "Default",
+        "music-dip": "Default",
+        "voices": "Off",
+        "screens": "Single Screen",
+        "column": "Right",
+        "beside": "Ambient",
+        "tall-scenes": "Combined",
+        "pixels": "Smooth",
+        "sharpness": "3x",
+        "full-screen": "Off",
+        "confirm": "East (3DS)",
+        "fast-forward": "2x",
+        "debug-overlay": "Off",
+        "screenshot-size": "Window Size",
+        "video-size": "Window Size",
+        "capture-overlay": "On"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "id": "screens",
+      "label": "Screen Layout",
+      "help": "Play on one widescreen display or show both 3DS screens. Shortcut: F1.",
+      "group": "Display",
+      "choices": [
+        { "label": "Single Screen", "set": { "screens": "Single Screen" } },
+        { "label": "Side by Side", "set": { "screens": "Side by Side" } }
+      ],
+      "defaults": { "screens": "Single Screen" }
+    },
+    {
+      "id": "column",
+      "label": "Side Panel",
+      "help": "Place unit cards, demon stats, and the radar on the right or left. Shortcut: F2.",
+      "group": "Display",
+      "choices": [
+        { "label": "Right", "set": { "column": "Right" } },
+        { "label": "Left", "set": { "column": "Left" } }
+      ],
+      "defaults": { "column": "Right" },
+      "when": { "screens": "Single Screen" }
+    },
+    {
+      "id": "beside",
+      "label": "Side Borders",
+      "help": "Choose what fills the sides of 4:3 scenes.",
+      "group": "Display",
+      "choices": [
+        { "label": "Ambient", "set": { "beside": "Ambient" } },
+        { "label": "Black", "set": { "beside": "Black" } },
+        { "label": "Dark Red", "set": { "beside": "Dark Red" } }
+      ],
+      "defaults": { "beside": "Ambient" },
+      "when": { "screens": "Single Screen" }
+    },
+    {
+      "id": "tall-scenes",
+      "label": "Dual-Screen Scenes",
+      "help": "Stack tall two-screen scenes into one image or place the top half beside it.",
+      "group": "Display",
+      "choices": [
+        { "label": "Combined", "set": { "tall-scenes": "Combined" } },
+        { "label": "Split Panel", "set": { "tall-scenes": "Split Panel" } }
+      ],
+      "defaults": { "tall-scenes": "Combined" },
+      "when": { "screens": "Single Screen" }
+    },
+    {
+      "id": "pixels",
+      "label": "Scaling Filter",
+      "help": "Choose smooth edges or sharp pixels.",
+      "group": "Display",
+      "choices": [
+        { "label": "Smooth", "set": { "pixels": "Smooth" } },
+        { "label": "Sharp", "set": { "pixels": "Sharp" } }
+      ],
+      "defaults": { "pixels": "Smooth" }
+    },
+    {
+      "id": "sharpness",
+      "label": "Internal Resolution",
+      "help": "Set 3D rendering sharpness. Takes effect after a restart.",
+      "group": "Display",
+      "choices": [
+        { "label": "1x", "set": { "sharpness": "1x" } },
+        { "label": "2x", "set": { "sharpness": "2x" } },
+        { "label": "3x", "set": { "sharpness": "3x" } },
+        { "label": "4x", "set": { "sharpness": "4x" } }
+      ],
+      "defaults": { "sharpness": "3x" }
+    },
+    {
+      "id": "full-screen",
+      "label": "Fullscreen",
+      "help": "Switch between a window and fullscreen. Shortcut: F11.",
+      "group": "Display",
+      "choices": [
+        { "label": "Off", "set": { "full-screen": "Off" } },
+        { "label": "On", "set": { "full-screen": "On" } }
+      ],
+      "defaults": { "full-screen": "Off" }
+    },
+    {
+      "id": "confirm",
+      "label": "Confirm Button",
+      "help": "Choose whether the East or South controller button confirms.",
+      "group": "Controls",
+      "choices": [
+        { "label": "East (3DS)", "set": { "confirm": "East (3DS)" } },
+        { "label": "South", "set": { "confirm": "South" } }
+      ],
+      "defaults": { "confirm": "East (3DS)" }
+    },
+    {
+      "id": "fast-forward",
+      "label": "Fast-Forward Speed",
+      "help": "Set fast-forward speed. Hold Shift or Right Trigger, or press T to toggle.",
+      "group": "Controls",
+      "choices": [
+        { "label": "1x", "set": { "fast-forward": "1x" } },
+        { "label": "1.25x", "set": { "fast-forward": "1.25x" } },
+        { "label": "1.5x", "set": { "fast-forward": "1.5x" } },
+        { "label": "1.75x", "set": { "fast-forward": "1.75x" } },
+        { "label": "2x", "set": { "fast-forward": "2x" } },
+        { "label": "3x", "set": { "fast-forward": "3x" } },
+        { "label": "4x", "set": { "fast-forward": "4x" } }
+      ],
+      "defaults": { "fast-forward": "2x" }
+    },
+    {
+      "id": "music-dip",
+      "label": "Lower Music During Dialogue",
+      "help": "Choose how much the music fades while characters speak.",
+      "group": "Audio",
+      "choices": [
+        { "label": "Default", "set": { "music-dip": "Default" } },
+        { "label": "Slightly", "set": { "music-dip": "Slightly" } },
+        { "label": "Off", "set": { "music-dip": "Off" } }
+      ],
+      "defaults": { "music-dip": "Default" }
+    },
+    {
+      "id": "voices",
+      "label": "Balance Voice Volume",
+      "help": "Lower voice clips that are too loud.",
+      "group": "Audio",
+      "choices": [
+        { "label": "Off", "set": { "voices": "Off" } },
+        { "label": "On", "set": { "voices": "On" } }
+      ],
+      "defaults": { "voices": "Off" }
+    },
+    {
+      "id": "difficulty",
+      "label": "Difficulty",
+      "help": "Use your save's difficulty, or override it with Easy or Normal.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Default", "set": { "difficulty": "Default" } },
+        { "label": "Easy", "set": { "difficulty": "Easy" } },
+        { "label": "Normal", "set": { "difficulty": "Normal" } }
+      ],
+      "defaults": { "difficulty": "Default" }
+    },
+    {
+      "id": "fights",
+      "label": "Combat Damage",
+      "help": "Scale damage dealt and taken in battle across four presets.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Default", "set": { "fights": "Default" } },
+        { "label": "Easier", "set": { "fights": "Easier" } },
+        { "label": "Harder", "set": { "fights": "Harder" } },
+        { "label": "Very Hard", "set": { "fights": "Very Hard" } }
+      ],
+      "defaults": { "fights": "Default" }
+    },
+    {
+      "id": "experience",
+      "label": "EXP Multiplier",
+      "help": "Multiply experience earned from battles.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "1x", "set": { "experience": "1x" } },
+        { "label": "1.5x", "set": { "experience": "1.5x" } },
+        { "label": "2x", "set": { "experience": "2x" } },
+        { "label": "3x", "set": { "experience": "3x" } }
+      ],
+      "defaults": { "experience": "1x" }
+    },
+    {
+      "id": "macca",
+      "label": "Macca Multiplier",
+      "help": "Multiply Macca earned from battles.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "1x", "set": { "macca": "1x" } },
+        { "label": "1.5x", "set": { "macca": "1.5x" } },
+        { "label": "2x", "set": { "macca": "2x" } },
+        { "label": "3x", "set": { "macca": "3x" } }
+      ],
+      "defaults": { "macca": "1x" }
+    },
+    {
+      "id": "weak-demons",
+      "label": "Full EXP From Weak Demons",
+      "help": "Get full EXP no matter how low the enemy's level is.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "weak-demons": "Off" } },
+        { "label": "On", "set": { "weak-demons": "On" } }
+      ],
+      "defaults": { "weak-demons": "Off" }
+    },
+    {
+      "id": "fusion-limit",
+      "label": "Fuse Above Your Level",
+      "help": "Fuse demons whose level is higher than the protagonist's.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "fusion-limit": "Off" } },
+        { "label": "On", "set": { "fusion-limit": "On" } }
+      ],
+      "defaults": { "fusion-limit": "Off" }
+    },
+    {
+      "id": "compendium",
+      "label": "Compendium Cost",
+      "help": "Lower Macca prices in the Compendium. Applies next time it opens.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Default", "set": { "compendium": "Default" } },
+        { "label": "Half Price", "set": { "compendium": "Half Price" } },
+        { "label": "Free", "set": { "compendium": "Free" } }
+      ],
+      "defaults": { "compendium": "Default" }
+    },
+    {
+      "id": "victory-cry",
+      "label": "7th Day Victory Cry",
+      "help": "Guarantee Shiva with Victory Cry in the hard 7th Day Free Battle.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Off", "set": { "victory-cry": "Off" } },
+        { "label": "On", "set": { "victory-cry": "On" } }
+      ],
+      "defaults": { "victory-cry": "Off" }
+    },
+    {
+      "id": "new-game-plus",
+      "label": "New Game+ Reward Cost",
+      "help": "Make all Survivor Award bonuses cost 0 points. Applies next time it opens.",
+      "group": "Gameplay",
+      "choices": [
+        { "label": "Default", "set": { "new-game-plus": "Default" } },
+        { "label": "Free", "set": { "new-game-plus": "Free" } }
+      ],
+      "defaults": { "new-game-plus": "Default" }
+    },
+    {
+      "id": "rescue",
+      "label": "8th Day Rescue Fix",
+      "help": "Restore Midori and Kaido to their 8th Day rescue battles.",
+      "group": "Fixes",
+      "choices": [
+        { "label": "Off", "set": { "rescue": "Off" } },
+        { "label": "On", "set": { "rescue": "On" } }
+      ],
+      "defaults": { "rescue": "On" }
+    },
+    {
+      "id": "cursed-dance",
+      "label": "Cursed Dance Text Fix",
+      "help": "Fix Cursed Dance's description to say damage uses the target's HP.",
+      "group": "Fixes",
+      "choices": [
+        { "label": "Off", "set": { "cursed-dance": "Off" } },
+        { "label": "On", "set": { "cursed-dance": "On" } }
+      ],
+      "defaults": { "cursed-dance": "On" }
+    },
+    {
+      "id": "belberith",
+      "label": "Belberith Line Fix",
+      "help": "Translate a battle line from Belberith left in Japanese.",
+      "group": "Fixes",
+      "choices": [
+        { "label": "Off", "set": { "belberith": "Off" } },
+        { "label": "On", "set": { "belberith": "On" } }
+      ],
+      "defaults": { "belberith": "On" }
+    },
+    {
+      "id": "fusion-stats",
+      "label": "Fusion Stat Fix",
+      "help": "Stop fused demons from getting broken stats when a parent was weakened.",
+      "group": "Fixes",
+      "choices": [
+        { "label": "Off", "set": { "fusion-stats": "Off" } },
+        { "label": "On", "set": { "fusion-stats": "On" } }
+      ],
+      "defaults": { "fusion-stats": "On" }
+    },
+    {
+      "id": "debug-overlay",
+      "label": "Debug Overlay",
+      "help": "Show FPS, layout, screen state, and audio info on screen. Shortcut: F4.",
+      "group": "Debug",
+      "advanced": true,
+      "choices": [
+        { "label": "Off", "set": { "debug-overlay": "Off" } },
+        { "label": "On", "set": { "debug-overlay": "On" } }
+      ],
+      "defaults": { "debug-overlay": "Off" }
+    }
+  ],
+  "saves": ["{data}/user/savedata", "{data}/settings.txt"],
+  "folders": {
+    "saves": [{ "path": "{data}/user/savedata" }],
+    "captures": [{ "path": "{data}/captures" }]
+  },
+  "actions": [
+    { "id": "saves", "label": "Open Saves Folder", "open": "saves" },
+    { "id": "captures", "label": "Open Captures Folder", "open": "captures" }
+  ],
+  "system": {
+    "linux": { "glibc": "2.35" }
+  }
+}

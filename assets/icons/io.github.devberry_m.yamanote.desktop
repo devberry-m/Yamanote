@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Yamanote
+Comment=Native single-screen PC port of Shin Megami Tensei: Devil Survivor Overclocked
+Exec=yamanote
+Icon=yamanote
+Categories=Game;RolePlaying;
+Terminal=false

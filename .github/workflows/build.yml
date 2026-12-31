@@ -1,0 +1,138 @@
+# Builds portable Linux (Ubuntu 22.04 / glibc 2.35) and 64-bit Windows packages,
+# runs Rust and Python test suites, and optionally tags and publishes a GitHub Release
+# when triggered manually with publish_release=true.
+name: Build and Release
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Tag this commit as v<VERSION> and publish a GitHub Release"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang curl python3 \
+            libgl-dev libegl-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxi-dev libxfixes-dev libxss-dev libxtst-dev libxkbcommon-dev \
+            libwayland-dev wayland-protocols libasound2-dev libpulse-dev libdbus-1-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-gnullvm
+
+      - name: Fetch pinned Mido engine
+        run: ./scripts/fetch_engine.sh
+
+      - name: Check formatting, clippy, and unit tests
+        run: |
+          export CMAKE="$PWD/engine/scripts/cmake-sdl"
+          cargo fmt --check
+          cargo clippy --release --features bundled-sdl --all-targets -- -D warnings
+          cargo test --release --features bundled-sdl --locked
+          python3 -B -m unittest tools/test_recomplauncher.py -v
+
+      - name: Package Linux release zip
+        run: ./scripts/pack.sh linux
+
+      - name: Verify Linux glibc compatibility (<= 2.35)
+        run: |
+          max_glibc=$(readelf -V target/release-linux/release/yamanote | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -n1)
+          echo "Max required glibc: ${max_glibc}"
+          python3 - "${max_glibc}" <<'PY'
+          import sys
+          ver = tuple(int(x) for x in sys.argv[1].removeprefix("GLIBC_").split("."))
+          if ver > (2, 35):
+              sys.exit(f"Binary requires {sys.argv[1]} (> GLIBC_2.35)")
+          PY
+
+      - name: Cache llvm-mingw toolchain
+        id: cache-mingw
+        uses: actions/cache@v4
+        with:
+          path: build-windows/llvm-mingw-20260616-ucrt-ubuntu-22.04-x86_64
+          key: llvm-mingw-20260616-ubuntu-22.04-x86_64
+
+      - name: Download llvm-mingw if not cached
+        if: steps.cache-mingw.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p build-windows
+          curl -fSL https://github.com/mstorsjo/llvm-mingw/releases/download/20260616/llvm-mingw-20260616-ucrt-ubuntu-22.04-x86_64.tar.xz \
+            | tar -xJ -C build-windows
+
+      - name: Package Windows x64 release zip
+        run: |
+          export PATH="$PWD/build-windows/llvm-mingw-20260616-ucrt-ubuntu-22.04-x86_64/bin:$PATH"
+          ./scripts/pack.sh windows
+
+      - name: Write SHA256SUMS
+        run: |
+          ( cd out/packages && sha256sum yamanote-*.zip > SHA256SUMS && cat SHA256SUMS )
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: yamanote-packages
+          path: |
+            out/packages/yamanote-*.zip
+            out/packages/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: yamanote-packages
+          path: dist
+
+      - name: Tag and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ver=$(tr -d '[:space:]' < VERSION)
+          tag="v${ver}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            git tag -a "${tag}" -m "Yamanote ${tag}" "${GITHUB_SHA}"
+            git push origin "refs/tags/${tag}"
+          fi
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            gh release upload "${tag}" dist/yamanote-*.zip dist/SHA256SUMS --clobber
+          else
+            gh release create "${tag}" dist/yamanote-*.zip dist/SHA256SUMS \
+              --title "Yamanote ${tag}" \
+              --generate-notes \
+              --target "${GITHUB_SHA}"
+          fi

@@ -1,0 +1,14 @@
+# The game and everything made from it. Never commit or upload these.
+/dump/
+/work/
+/user/
+/out/
+/build-windows/
+*.3ds
+*.cci
+*.cia
+# Fetched, not ours
+/engine/
+/target/
+__pycache__/
+*.pyc
