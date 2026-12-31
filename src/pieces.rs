@@ -365,9 +365,11 @@ pub fn decode(s: &mut System, draws: &[Draw2D]) -> Vec<Piece> {
         let mut pos_map = [(0usize, 0usize), (0, 1), (0, 2), (0, 3)];
         let mut col_map: [Option<(usize, usize)>; 4] = [None; 4];
         let mut uv_map: [Option<(usize, usize)>; 2] = [None; 2];
-        for slot in 0..d.output_total.min(n_enabled) {
-            let reg = enabled[slot];
-            let word = d.output_map[slot];
+        for (&reg, &word) in enabled
+            .iter()
+            .zip(d.output_map.iter())
+            .take(d.output_total.min(n_enabled))
+        {
             for comp in 0..4 {
                 let sem = ((word >> (comp * 8)) & 0x1f) as usize;
                 match sem {
