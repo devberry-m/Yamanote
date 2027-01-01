@@ -92,8 +92,8 @@ if [ -f "${sdl_lic[0]:-}" ]; then
 fi
 
 cat > "$stage/README.txt" <<'TXT'
-Yamanote — Native 16:9 PC Port of Shin Megami Tensei: Devil Survivor Overclocked
-================================================================================
+Yamanote: PC port of Shin Megami Tensei: Devil Survivor Overclocked
+===================================================================
 
 Quick start
 -----------
@@ -121,10 +121,10 @@ Shortcuts
 ---------
   F3 / L3            : Open Options (pauses gameplay)
   Shift / RT (hold)  : Fast-forward (T to toggle, [ / ] to adjust speed)
-  F1 / F2            : Toggle Single Screen / Side by Side, flip side panel
-  Tab / R3           : Toggle raw 3DS top-screen overlay
+  F1 / F2            : Single Screen or Side by Side, side panel right or left
+  Tab / R3           : Show the whole upper 3DS screen
   F11                : Toggle Fullscreen
-  F9 / F12 / I       : Save PNG screenshot to captures/
+  F9 / F12 / I       : Save PNG screenshot to user/captures/
   F10 / O            : Start/stop 60 fps MP4 video recording (requires ffmpeg)
 
 Source, documentation, and issue tracker:
