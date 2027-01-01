@@ -49,7 +49,7 @@ jobs:
           cargo fmt --check
           cargo clippy --release --features bundled-sdl --all-targets -- -D warnings
           cargo test --release --features bundled-sdl --locked
-          python3 -B -m unittest tools/test_recomplauncher.py -v
+          python3 -B -m unittest tools/test_recomplauncher.py tools/test_sync_wiki.py -v
 
       - name: Package Linux release zip
         run: ./scripts/pack.sh linux

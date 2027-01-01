@@ -18,6 +18,7 @@
   <a href="#before-and-after"><b>Before and after</b></a> ·
   <a href="#quick-start"><b>Quick start</b></a> ·
   <a href="#what-yamanote-adds"><b>Features</b></a> ·
+  <a href="#player-guide"><b>Player guide</b></a> ·
   <a href="#options"><b>Options</b></a> ·
   <a href="#controls"><b>Controls</b></a> ·
   <a href="#supported-game"><b>Supported game</b></a> ·
@@ -96,6 +97,16 @@ To keep the image somewhere else, start Yamanote from a terminal:
 | **Picture** | 1x to 4x resolution, smooth or sharp scaling, side panel on the left or right, fullscreen |
 | **Speed** | Fast-forward from 1.25x to 4x, hold or toggle |
 | **Capture** | PNG screenshots and 60 fps MP4 video with sound (video needs [FFmpeg](https://ffmpeg.org/)) |
+
+---
+
+## Player guide
+
+- **[Overview and all settings](docs/FEATURES.md)**
+- **[Getting started](docs/GETTING-STARTED.md)**: setup, RecompLauncher, saves, updating and troubleshooting
+- **[Single screen and display](docs/DISPLAY.md)**: what goes where, and the display settings
+- **[Options and bug fixes](docs/OPTIONS.md)**: what each one changes
+- **[Technical notes](docs/TECHNICAL.md)**: how it works, the command line and testing
 
 ---
 

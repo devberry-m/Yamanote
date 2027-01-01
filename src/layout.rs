@@ -715,7 +715,11 @@ impl Page {
     }
 
     /// Computes smooth horizontal widescreen offsets for all portrait strips, `128x64` eye-blink / lip-sync
-    /// face overlay patches (`bu_*_b.cmp`), and emotion icons drawn before the dialogue window.
+    /// face overlay patches (`bu_*_b.cmp`), and the small pieces of each character, such as the death clock.
+    ///
+    /// The game always draws background, item picture or map markers, then each character followed by its own
+    /// small pieces, then the clock bar and the dialogue window. Only that order tells a death clock from a
+    /// map marker or a corner of the window.
     fn portrait_offsets(
         pieces: &[Piece],
         bg_sheet: Option<Sheet>,
@@ -735,7 +739,7 @@ impl Page {
             }
         };
 
-        // Dialogue window index: portraits, blink/mouth overlays, and emotion icons draw before the message box.
+        // First wide piece of the dialogue window: portraits draw before it. Corners and tiles can too.
         let dialog_idx = pieces
             .iter()
             .position(|p| {
@@ -748,7 +752,6 @@ impl Page {
         // Pair each main bust ONLY with its abutting narrow extension strip (`<= 64x256`) so left and right
         // speakers can never chain-merge into a single centered bounding box.
         struct Group {
-            bounds: [f32; 4],
             cx: f32,
             dx: f32,
             members: [Option<usize>; 2],
@@ -766,8 +769,6 @@ impl Page {
             }
             let mut gl = l;
             let mut gr = r;
-            let mut gt = t;
-            let mut gb = b;
             let mut side_idx = None;
             for (q_idx, q) in pieces.iter().enumerate().take(dialog_idx) {
                 if q.style == Style::Picture
@@ -775,12 +776,10 @@ impl Page {
                     && q.sheet.size.1 == 256
                     && q.sheet.size.0 <= 64
                 {
-                    let [ql, qt, qr, qb] = q.bounds();
+                    let [ql, _, qr, qb] = q.bounds();
                     if qb > 32. && ((qr - l).abs() <= 2.5 || (ql - r).abs() <= 2.5) {
                         gl = gl.min(ql);
                         gr = gr.max(qr);
-                        gt = gt.min(qt);
-                        gb = gb.max(qb);
                         side_idx = Some(q_idx);
                         break;
                     }
@@ -788,7 +787,6 @@ impl Page {
             }
             let cx = (gl + gr) * 0.5;
             groups.push(Group {
-                bounds: [gl, gt, gr, gb],
                 cx,
                 dx: map_cx(cx),
                 members: [Some(idx), side_idx],
@@ -802,40 +800,28 @@ impl Page {
             }
         }
 
-        // 2. Attach `format=0` face overlay patches (`128x64` `bu_*_b.cmp` eye-blink & mouth lip-sync quads,
-        // ungrouped `32x256` edge strips during off-screen slides) and pre-dialogue emotion icons to their parent bust.
+        // 2. Attach `format=0` face overlay patches (`128x64` `bu_*_b.cmp` eye-blink & mouth lip-sync quads and
+        // ungrouped `32x256` edge strips during off-screen slides) to the nearest bust, and small pieces to the
+        // character drawn just before them. Anything else ends that character.
+        let mut current: Option<f32> = None;
         for (idx, p) in pieces.iter().enumerate() {
-            if offsets[idx].is_some() || p.style != Style::Picture {
+            if offsets[idx].is_some() {
+                current = offsets[idx];
                 continue;
             }
             let [l, t, r, b] = p.bounds();
-            if b <= 22. {
-                continue;
-            }
-            let px = (l + r) * 0.5;
-            let py = (t + b) * 0.5;
-            if p.sheet.format == 0 {
-                if let Some(best) = groups
+            if p.style != Style::Picture || b <= 22. {
+                current = None;
+            } else if p.sheet.format == 0 {
+                let px = (l + r) * 0.5;
+                let nearest = groups
                     .iter()
-                    .min_by(|a, b| (a.cx - px).abs().total_cmp(&(b.cx - px).abs()))
-                {
-                    offsets[idx] = Some(best.dx);
-                } else {
-                    offsets[idx] = Some(map_cx(px));
-                }
-            } else if idx < dialog_idx
-                && p.sheet != bg_sheet.unwrap_or_default()
-                && r - l <= 56.
-                && b - t <= 56.
-            {
-                if let Some(best) = groups.iter().find(|g| {
-                    px >= g.bounds[0] - 16.
-                        && px <= g.bounds[2] + 16.
-                        && py >= g.bounds[1] - 24.
-                        && py <= g.bounds[3] + 4.
-                }) {
-                    offsets[idx] = Some(best.dx);
-                }
+                    .min_by(|a, b| (a.cx - px).abs().total_cmp(&(b.cx - px).abs()));
+                offsets[idx] = Some(nearest.map_or_else(|| map_cx(px), |g| g.dx));
+            } else if t < 135. && r - l <= 56. && b - t <= 56. {
+                offsets[idx] = current;
+            } else {
+                current = None;
             }
         }
 
@@ -1840,7 +1826,7 @@ mod tests {
                 },
             ],
         };
-        let pieces = vec![
+        let mut pieces = vec![
             // Left speaker (`bu_*_a_0`, `bu_*_a_1`, `bu_*_b` eye/mouth patch)
             quad((128, 256), 0, [0., 22., 128., 240.]),
             quad((32, 256), 0, [128., 22., 152., 240.]),
@@ -1860,6 +1846,44 @@ mod tests {
         assert!((dx[3].unwrap() - spare).abs() < 1e-4);
         assert_eq!(dx[4], dx[3]);
         assert_eq!(dx[5], dx[3], "right face patch must track right bust");
+
+        // The rest of a scene, in the game's order and places.
+        let death_clock = |x: f32| {
+            [
+                quad((64, 64), 4, [x, 25., x + 32., 57.]),
+                quad((64, 64), 4, [x + 41., 32., x + 51., 48.]),
+            ]
+        };
+        pieces.splice(6..6, death_clock(283.));
+        // The unused second digit waits beyond the left edge of the 3DS screen.
+        pieces.splice(3..3, death_clock(-87.));
+        // Corner of an item picture, and a marker of the city map.
+        pieces.insert(0, quad((32, 32), 2, [177., 109., 209., 141.]));
+        pieces.insert(1, quad((256, 256), 2, [208., 49., 224., 73.]));
+        let window = pieces.len();
+        pieces.extend([
+            quad((128, 128), 2, [0., 0., 128., 21.]),
+            quad((128, 128), 2, [18., 4., 28., 16.]),
+            quad((128, 128), 2, [8., 176., 56., 232.]),
+            quad((128, 128), 2, [245., 176., 313., 236.]),
+            quad((128, 128), 2, [197., 176., 245., 206.]),
+            quad((64, 32), 2, [5., 174., 13., 182.]),
+            quad((64, 32), 2, [308., 174., 316., 181.]),
+            quad((64, 32), 2, [13., 174., 308., 177.]),
+        ]);
+        // The same without the clock bar: the window has to end the character by itself.
+        let mut no_clock = pieces.clone();
+        no_clock.drain(window..window + 2);
+        for pieces in [pieces, no_clock] {
+            let (dx, ..) = Page::portrait_offsets(&pieces, None, width);
+            assert_eq!(dx[..2], [None; 2], "item picture and map marker stay");
+            assert_eq!(dx[2..7], [Some(0.); 5], "left character moves as one");
+            assert!(dx[7..window].iter().all(|d| *d == dx[7] && d.unwrap() > 0.));
+            assert!(
+                dx[window..].iter().all(Option::is_none),
+                "the window stays in one piece"
+            );
+        }
     }
 
     #[test]
